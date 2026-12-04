@@ -3,7 +3,14 @@ const { getDb } = require('./database');
 
 const POLL_INTERVAL = 30000;
 let lastTrackId = null;
-let lastPlayedAt = 0;
+
+function loadLastTrackId() {
+  try {
+    const db = getDb();
+    const row = db.prepare('SELECT track_id FROM plays ORDER BY played_at DESC LIMIT 1').get();
+    if (row) lastTrackId = row.track_id;
+  } catch (_) {}
+}
 
 async function poll() {
   try {
@@ -11,10 +18,7 @@ async function poll() {
     const db = getDb();
 
     if (!data || !data.item) {
-      db.prepare(`
-        UPDATE current_playing SET is_playing = 0, updated_at = ? WHERE id = 1
-      `).run(Date.now());
-      lastTrackId = null;
+      db.prepare(`UPDATE current_playing SET is_playing = 0, updated_at = ? WHERE id = 1`).run(Date.now());
       return;
     }
 
@@ -37,8 +41,7 @@ async function poll() {
       data.progress_ms, track.duration_ms, now
     );
 
-    const isNewPlay = track.id !== lastTrackId || (now - lastPlayedAt) > 60000;
-    if (data.is_playing && isNewPlay) {
+    if (data.is_playing && track.id !== lastTrackId) {
       db.prepare(`
         INSERT INTO plays (track_id, track_name, artist_name, album_name, album_art, played_at, duration_ms, progress_ms)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -50,7 +53,6 @@ async function poll() {
         now, track.duration_ms, data.progress_ms
       );
       lastTrackId = track.id;
-      lastPlayedAt = now;
     }
   } catch (err) {
     if (!err.message?.includes('Not authenticated')) {
@@ -60,6 +62,7 @@ async function poll() {
 }
 
 function startTracker() {
+  loadLastTrackId();
   poll();
   setInterval(poll, POLL_INTERVAL);
   console.log('[tracker] Started polling every 30 seconds');
