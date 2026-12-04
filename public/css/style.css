@@ -1,0 +1,81 @@
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0d0d0d;
+  --surface: #1a1a1a;
+  --surface2: #242424;
+  --border: #2a2a2a;
+  --green: #1DB954;
+  --text: #ffffff;
+  --text2: #b3b3b3;
+  --text3: #737373;
+  --radius: 12px;
+}
+
+body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; min-height: 100vh; }
+
+.app { max-width: 760px; margin: 0 auto; padding: 24px 16px; }
+
+.header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 32px; flex-wrap: wrap; gap: 16px; }
+
+.logo { font-size: 20px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.logo-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); display: block; }
+
+.tabs { display: flex; gap: 4px; background: var(--surface); border-radius: 8px; padding: 4px; }
+.tab { background: none; border: none; color: var(--text2); padding: 8px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 500; transition: all 0.15s; }
+.tab.active { background: var(--surface2); color: var(--text); }
+.tab:hover:not(.active) { color: var(--text); }
+
+.card { background: var(--surface); border-radius: var(--radius); padding: 24px; border: 1px solid var(--border); }
+
+.now-playing-card { display: flex; gap: 24px; margin-bottom: 24px; }
+
+.album-art-wrap { position: relative; flex-shrink: 0; }
+.album-art { width: 120px; height: 120px; border-radius: 8px; object-fit: cover; background: var(--surface2); }
+
+.equalizer { position: absolute; bottom: 8px; right: 8px; display: flex; align-items: flex-end; gap: 2px; height: 16px; opacity: 0; transition: opacity 0.3s; }
+.equalizer.active { opacity: 1; }
+.equalizer span { width: 3px; background: var(--green); border-radius: 2px; animation: eq 0.8s ease-in-out infinite; }
+.equalizer span:nth-child(1) { animation-delay: 0s; }
+.equalizer span:nth-child(2) { animation-delay: 0.15s; }
+.equalizer span:nth-child(3) { animation-delay: 0.3s; }
+.equalizer span:nth-child(4) { animation-delay: 0.45s; }
+@keyframes eq { 0%,100% { height: 4px; } 50% { height: 14px; } }
+
+.track-info { display: flex; flex-direction: column; justify-content: center; gap: 4px; min-width: 0; }
+.status-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--green); margin-bottom: 4px; }
+.track-name { font-size: 18px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.artist-name { font-size: 14px; color: var(--text2); font-weight: 500; }
+.album-name { font-size: 13px; color: var(--text3); }
+
+.progress-wrap { margin-top: 12px; }
+.progress-bar { height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; margin-bottom: 6px; }
+.progress-fill { height: 100%; background: var(--green); border-radius: 2px; transition: width 1s linear; width: 0%; }
+.progress-time { display: flex; justify-content: space-between; font-size: 11px; color: var(--text3); }
+
+.section-title { font-size: 14px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 12px; }
+
+.track-list { display: flex; flex-direction: column; gap: 2px; }
+.track-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; transition: background 0.1s; }
+.track-item:hover { background: var(--surface); }
+.track-item .thumb { width: 42px; height: 42px; border-radius: 6px; object-fit: cover; background: var(--surface2); flex-shrink: 0; }
+.track-item .info { min-width: 0; flex: 1; }
+.track-item .name { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.track-item .sub { font-size: 12px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.track-item .plays { font-size: 12px; color: var(--text3); flex-shrink: 0; }
+
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
+.stat-card { background: var(--surface); border-radius: var(--radius); padding: 20px; border: 1px solid var(--border); text-align: center; }
+.stat-value { font-size: 32px; font-weight: 700; color: var(--green); }
+.stat-label { font-size: 13px; color: var(--text2); margin-top: 4px; }
+
+.artist-list { display: flex; flex-direction: column; gap: 2px; }
+.artist-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 8px; }
+.artist-item:hover { background: var(--surface); }
+.artist-item .artist-name { font-size: 14px; font-weight: 500; }
+.artist-item .artist-plays { font-size: 12px; color: var(--text3); }
+
+.recent-section { margin-bottom: 24px; }
+.stats-section.hidden { display: none; }
+
+@media (max-width: 480px) { .now-playing-card { flex-direction: column; } .album-art { width: 100%; height: 200px; } }
