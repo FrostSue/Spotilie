@@ -9,6 +9,7 @@ const historyRouter = require('./src/routes/history');
 const statsRouter = require('./src/routes/stats');
 const widgetRouter = require('./src/routes/widget');
 const badgeRouter = require('./src/routes/badge');
+const embedRouter = require('./src/routes/embed');
 
 const { initDatabase } = require('./src/database');
 const { startTracker } = require('./src/tracker');
@@ -26,6 +27,7 @@ app.use('/api/recently-played', historyRouter);
 app.use('/api/stats', statsRouter);
 app.use('/widget', widgetRouter);
 app.use('/badge', badgeRouter);
+app.use('/embed', embedRouter);
 
 async function main() {
   initDatabase();
