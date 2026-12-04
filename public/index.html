@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spotilie — Music Stats</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="app">
+  <header class="header">
+    <div class="logo"><span class="logo-dot"></span> Spotilie</div>
+    <nav class="tabs">
+      <button class="tab active" data-tab="now">Now Playing</button>
+      <button class="tab" data-tab="daily">Today</button>
+      <button class="tab" data-tab="weekly">This Week</button>
+      <button class="tab" data-tab="monthly">This Month</button>
+    </nav>
+  </header>
+
+  <main class="content">
+    <section id="now-playing" class="card now-playing-card">
+      <div class="album-art-wrap">
+        <img id="album-art" src="" alt="Album art" class="album-art">
+        <div class="equalizer" id="equalizer">
+          <span></span><span></span><span></span><span></span>
+        </div>
+      </div>
+      <div class="track-info">
+        <div class="status-label" id="status-label">Loading...</div>
+        <div class="track-name" id="track-name">—</div>
+        <div class="artist-name" id="artist-name">—</div>
+        <div class="album-name" id="album-name">—</div>
+        <div class="progress-wrap">
+          <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+          <div class="progress-time">
+            <span id="progress-time">0:00</span>
+            <span id="duration-time">0:00</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="recent-section" class="recent-section">
+      <h2 class="section-title">Recent plays</h2>
+      <div class="track-list" id="recent-list"></div>
+    </section>
+
+    <section id="stats-section" class="stats-section hidden">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-value" id="total-plays">—</div>
+          <div class="stat-label">Total plays</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="total-minutes">—</div>
+          <div class="stat-label">Minutes listened</div>
+        </div>
+      </div>
+      <h2 class="section-title">Top tracks</h2>
+      <div class="track-list" id="top-tracks"></div>
+      <h2 class="section-title">Top artists</h2>
+      <div class="artist-list" id="top-artists"></div>
+    </section>
+  </main>
+</div>
+<script src="/js/app.js"></script>
+</body>
+</html>
