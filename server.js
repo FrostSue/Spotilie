@@ -7,8 +7,6 @@ const authRouter = require('./src/routes/auth');
 const nowPlayingRouter = require('./src/routes/now-playing');
 const historyRouter = require('./src/routes/history');
 const statsRouter = require('./src/routes/stats');
-const widgetRouter = require('./src/routes/widget');
-const badgeRouter = require('./src/routes/badge');
 const embedRouter = require('./src/routes/embed');
 
 const { initDatabase } = require('./src/database');
@@ -25,16 +23,38 @@ app.use('/auth', authRouter);
 app.use('/api/now-playing', nowPlayingRouter);
 app.use('/api/recently-played', historyRouter);
 app.use('/api/stats', statsRouter);
-app.use('/widget', widgetRouter);
-app.use('/badge', badgeRouter);
 app.use('/embed', embedRouter);
 
+async function startBot(webhookDomain) {
+  if (!process.env.TELEGRAM_BOT_TOKEN) return;
+  try {
+    const { Bot, webhookCallback } = require('grammy');
+    const botModule = require('./src/bot');
+    const bot = botModule.createBot();
+
+    if (webhookDomain) {
+      const secret = process.env.TELEGRAM_BOT_TOKEN.replace(':', '_');
+      const webhookPath = `/webhook/${secret}`;
+      await bot.api.setWebhook(`${webhookDomain}${webhookPath}`);
+      app.use(webhookPath, webhookCallback(bot, 'express'));
+      console.log(`[bot] Webhook set at ${webhookDomain}${webhookPath}`);
+    } else {
+      bot.start({ onStart: () => console.log('[bot] Polling started') });
+    }
+  } catch (err) {
+    console.error('[bot] Failed to start:', err.message);
+  }
+}
+
 async function main() {
-  initDatabase();
-  startTracker();
+  await initDatabase();
+  await startTracker();
+
+  const webhookDomain = process.env.WEBHOOK_DOMAIN || null;
+  await startBot(webhookDomain);
+
   app.listen(PORT, () => {
     console.log(`Spotilie running on http://localhost:${PORT}`);
-    console.log(`Auth: http://localhost:${PORT}/auth/login`);
   });
 }
 
