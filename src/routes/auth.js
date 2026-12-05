@@ -30,4 +30,18 @@ router.get('/callback', async (req, res) => {
   }
 });
 
+router.delete('/token', (req, res) => {
+  const userId = req.query.user_id;
+  if (!userId) return res.status(400).json({ error: 'Missing user_id' });
+  try {
+    const { getDb } = require('../database');
+    const db = getDb();
+    db.prepare('DELETE FROM tokens WHERE user_id = ?').run(userId);
+    db.prepare('DELETE FROM current_playing WHERE user_id = ?').run(userId);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 module.exports = router;
