@@ -148,6 +148,10 @@ function createBot() {
     }
   });
 
+  bot.catch((err) => {
+    console.error('[bot] Error in handler:', err.message);
+  });
+
   return bot;
 }
 
