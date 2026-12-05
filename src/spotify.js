@@ -11,17 +11,18 @@ const SCOPES = [
   'user-read-playback-state',
 ].join(' ');
 
-function getAuthUrl() {
+function getAuthUrl(userId) {
   const params = new URLSearchParams({
     client_id: CLIENT_ID,
     response_type: 'code',
     redirect_uri: REDIRECT_URI,
     scope: SCOPES,
+    state: String(userId),
   });
   return `https://accounts.spotify.com/authorize?${params}`;
 }
 
-async function exchangeCode(code) {
+async function exchangeCode(code, userId) {
   const params = new URLSearchParams({
     grant_type: 'authorization_code',
     code,
@@ -31,14 +32,14 @@ async function exchangeCode(code) {
   const { data } = await axios.post('https://accounts.spotify.com/api/token', params, {
     headers: { Authorization: `Basic ${auth}`, 'Content-Type': 'application/x-www-form-urlencoded' },
   });
-  saveTokens(data.access_token, data.refresh_token, data.expires_in);
+  saveTokens(userId, data.access_token, data.refresh_token, data.expires_in);
   return data;
 }
 
-async function refreshAccessToken() {
+async function refreshAccessToken(userId) {
   const db = getDb();
-  const row = db.prepare('SELECT refresh_token FROM tokens WHERE id = 1').get();
-  if (!row?.refresh_token) throw new Error('No refresh token stored. Please authenticate first.');
+  const row = db.prepare('SELECT refresh_token FROM tokens WHERE user_id = ?').get(userId);
+  if (!row?.refresh_token) throw new Error('Not authenticated');
 
   const params = new URLSearchParams({
     grant_type: 'refresh_token',
@@ -48,31 +49,44 @@ async function refreshAccessToken() {
   const { data } = await axios.post('https://accounts.spotify.com/api/token', params, {
     headers: { Authorization: `Basic ${auth}`, 'Content-Type': 'application/x-www-form-urlencoded' },
   });
-  saveTokens(data.access_token, data.refresh_token || row.refresh_token, data.expires_in);
+  saveTokens(userId, data.access_token, data.refresh_token || row.refresh_token, data.expires_in);
   return data.access_token;
 }
 
-function saveTokens(accessToken, refreshToken, expiresIn) {
+function saveTokens(userId, accessToken, refreshToken, expiresIn) {
   const db = getDb();
   const expiresAt = Date.now() + (expiresIn - 60) * 1000;
   db.prepare(`
-    INSERT INTO tokens (id, access_token, refresh_token, expires_at)
-    VALUES (1, ?, ?, ?)
-    ON CONFLICT(id) DO UPDATE SET access_token=excluded.access_token,
-      refresh_token=excluded.refresh_token, expires_at=excluded.expires_at
-  `).run(accessToken, refreshToken, expiresAt);
+    INSERT INTO tokens (user_id, access_token, refresh_token, expires_at)
+    VALUES (?, ?, ?, ?)
+    ON CONFLICT(user_id) DO UPDATE SET
+      access_token=excluded.access_token,
+      refresh_token=COALESCE(excluded.refresh_token, refresh_token),
+      expires_at=excluded.expires_at
+  `).run(String(userId), accessToken, refreshToken, expiresAt);
 }
 
-async function getValidToken() {
+async function getValidToken(userId) {
   const db = getDb();
-  const row = db.prepare('SELECT access_token, expires_at FROM tokens WHERE id = 1').get();
+  const row = db.prepare('SELECT access_token, expires_at FROM tokens WHERE user_id = ?').get(String(userId));
   if (!row) throw new Error('Not authenticated');
-  if (Date.now() >= row.expires_at) return refreshAccessToken();
+  if (Date.now() >= row.expires_at) return refreshAccessToken(userId);
   return row.access_token;
 }
 
-async function getCurrentlyPlaying() {
-  const token = await getValidToken();
+function isAuthenticated(userId) {
+  const db = getDb();
+  const row = db.prepare('SELECT user_id FROM tokens WHERE user_id = ?').get(String(userId));
+  return !!row;
+}
+
+function getAllUserIds() {
+  const db = getDb();
+  return db.prepare('SELECT user_id FROM tokens').all().map((r) => r.user_id);
+}
+
+async function getCurrentlyPlaying(userId) {
+  const token = await getValidToken(userId);
   const { data, status } = await axios.get('https://api.spotify.com/v1/me/player/currently-playing', {
     headers: { Authorization: `Bearer ${token}` },
     validateStatus: (s) => s < 500,
@@ -81,13 +95,7 @@ async function getCurrentlyPlaying() {
   return data;
 }
 
-async function getRecentlyPlayed(limit = 20) {
-  const token = await getValidToken();
-  const { data } = await axios.get('https://api.spotify.com/v1/me/player/recently-played', {
-    headers: { Authorization: `Bearer ${token}` },
-    params: { limit },
-  });
-  return data?.items || [];
-}
-
-module.exports = { getAuthUrl, exchangeCode, getValidToken, getCurrentlyPlaying, getRecentlyPlayed };
+module.exports = {
+  getAuthUrl, exchangeCode, getValidToken, isAuthenticated,
+  getAllUserIds, getCurrentlyPlaying, saveTokens,
+};
