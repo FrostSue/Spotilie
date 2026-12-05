@@ -1,6 +1,7 @@
 const express = require('express');
 const https = require('https');
 const { getAuthUrl, exchangeCode } = require('../spotify');
+const { get, run } = require('../database');
 
 function notifyTelegram(userId, text) {
   const token = process.env.TELEGRAM_BOT_TOKEN;
@@ -34,42 +35,36 @@ router.get('/callback', async (req, res) => {
     notifyTelegram(userId,
       `✅ <b>Spotify connected!</b>\n\nYou're all set. Try these commands:\n/now — now-playing card\n/recent — last 5 tracks\n/stats — weekly listening stats`
     );
-    res.send(`
-      <!doctype html><html><head><meta charset="utf-8">
+    res.send(`<!doctype html><html><head><meta charset="utf-8">
       <style>body{font-family:-apple-system,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#121212;color:#fff}
       .box{text-align:center}.icon{font-size:48px;margin-bottom:16px}.title{font-size:22px;font-weight:700;color:#1DB954}.sub{color:#b3b3b3;margin-top:8px}</style>
       </head><body><div class="box">
         <div class="icon">✅</div>
         <div class="title">Spotify connected!</div>
         <div class="sub">You can close this tab and go back to Telegram.</div>
-      </div></body></html>
-    `);
+      </div></body></html>`);
   } catch (err) {
     res.status(500).send(`Token exchange failed: ${err.message}`);
   }
 });
 
-router.get('/status', (req, res) => {
+router.get('/status', async (req, res) => {
   const userId = req.query.user_id;
   if (!userId) return res.status(400).json({ error: 'Missing user_id' });
   try {
-    const { getDb } = require('../database');
-    const db = getDb();
-    const row = db.prepare('SELECT user_id FROM tokens WHERE user_id = ?').get(String(userId));
+    const row = await get('SELECT user_id FROM tokens WHERE user_id = ?', [String(userId)]);
     res.json({ connected: !!row });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
 
-router.delete('/token', (req, res) => {
+router.delete('/token', async (req, res) => {
   const userId = req.query.user_id;
   if (!userId) return res.status(400).json({ error: 'Missing user_id' });
   try {
-    const { getDb } = require('../database');
-    const db = getDb();
-    db.prepare('DELETE FROM tokens WHERE user_id = ?').run(userId);
-    db.prepare('DELETE FROM current_playing WHERE user_id = ?').run(userId);
+    await run('DELETE FROM tokens WHERE user_id = ?', [userId]);
+    await run('DELETE FROM current_playing WHERE user_id = ?', [userId]);
     res.json({ ok: true });
   } catch (err) {
     res.status(500).json({ error: err.message });
