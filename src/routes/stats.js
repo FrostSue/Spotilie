@@ -13,36 +13,36 @@ function getPeriodRange(period) {
 }
 
 router.get('/', (req, res) => {
+  const userId = req.query.user_id;
+  if (!userId) return res.status(400).json({ error: 'Missing user_id' });
+
   const period = req.query.period || 'daily';
   const since = getPeriodRange(period);
   const db = getDb();
 
   const topTracks = db.prepare(`
     SELECT track_id, track_name, artist_name, album_art,
-           COUNT(*) as play_count,
-           SUM(duration_ms) as total_ms
-    FROM plays WHERE played_at > ?
-    GROUP BY track_id
-    ORDER BY play_count DESC LIMIT 10
-  `).all(since);
+           COUNT(*) as play_count, SUM(duration_ms) as total_ms
+    FROM plays WHERE user_id = ? AND played_at > ?
+    GROUP BY track_id ORDER BY play_count DESC LIMIT 10
+  `).all(userId, since);
 
   const topArtists = db.prepare(`
     SELECT artist_name, COUNT(*) as play_count, SUM(duration_ms) as total_ms
-    FROM plays WHERE played_at > ?
-    GROUP BY artist_name
-    ORDER BY play_count DESC LIMIT 10
-  `).all(since);
+    FROM plays WHERE user_id = ? AND played_at > ?
+    GROUP BY artist_name ORDER BY play_count DESC LIMIT 10
+  `).all(userId, since);
 
-  const totalMinutes = db.prepare(`
+  const { minutes } = db.prepare(`
     SELECT COALESCE(SUM(duration_ms), 0) / 60000 as minutes
-    FROM plays WHERE played_at > ?
-  `).get(since);
+    FROM plays WHERE user_id = ? AND played_at > ?
+  `).get(userId, since);
 
-  const totalPlays = db.prepare(`
-    SELECT COUNT(*) as count FROM plays WHERE played_at > ?
-  `).get(since);
+  const { count } = db.prepare(`
+    SELECT COUNT(*) as count FROM plays WHERE user_id = ? AND played_at > ?
+  `).get(userId, since);
 
-  res.json({ period, topTracks, topArtists, totalMinutes: totalMinutes.minutes, totalPlays: totalPlays.count });
+  res.json({ period, topTracks, topArtists, totalMinutes: minutes, totalPlays: count });
 });
 
 module.exports = router;
