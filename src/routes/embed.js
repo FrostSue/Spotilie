@@ -3,10 +3,12 @@ const { getDb } = require('../database');
 
 const router = express.Router();
 
-// Minimal iframe embed — just the track name as a Spotify link
 router.get('/now', (req, res) => {
+  const userId = req.query.user_id;
+  if (!userId) return res.status(400).send('Missing user_id');
+
   const db = getDb();
-  const row = db.prepare('SELECT * FROM current_playing WHERE id = 1').get();
+  const row = db.prepare('SELECT * FROM current_playing WHERE user_id = ?').get(userId);
 
   const isPlaying = row?.is_playing;
   const trackName = row?.track_name || 'Nothing playing';
@@ -27,10 +29,12 @@ a:hover{text-decoration:underline}</style>
 </body></html>`);
 });
 
-// JSON: just name + Spotify URL for custom integrations
 router.get('/now.json', (req, res) => {
+  const userId = req.query.user_id;
+  if (!userId) return res.status(400).json({ error: 'Missing user_id' });
+
   const db = getDb();
-  const row = db.prepare('SELECT * FROM current_playing WHERE id = 1').get();
+  const row = db.prepare('SELECT * FROM current_playing WHERE user_id = ?').get(userId);
   res.json({
     is_playing: !!row?.is_playing,
     track_name: row?.track_name || null,
