@@ -1,14 +1,13 @@
 const express = require('express');
-const { getDb } = require('../database');
+const { get } = require('../database');
 
 const router = express.Router();
 
-router.get('/now', (req, res) => {
+router.get('/now', async (req, res) => {
   const userId = req.query.user_id;
   if (!userId) return res.status(400).send('Missing user_id');
 
-  const db = getDb();
-  const row = db.prepare('SELECT * FROM current_playing WHERE user_id = ?').get(userId);
+  const row = await get('SELECT * FROM current_playing WHERE user_id = ?', [userId]);
 
   const isPlaying = row?.is_playing;
   const trackName = row?.track_name || 'Nothing playing';
@@ -29,12 +28,11 @@ a:hover{text-decoration:underline}</style>
 </body></html>`);
 });
 
-router.get('/now.json', (req, res) => {
+router.get('/now.json', async (req, res) => {
   const userId = req.query.user_id;
   if (!userId) return res.status(400).json({ error: 'Missing user_id' });
 
-  const db = getDb();
-  const row = db.prepare('SELECT * FROM current_playing WHERE user_id = ?').get(userId);
+  const row = await get('SELECT * FROM current_playing WHERE user_id = ?', [userId]);
   res.json({
     is_playing: !!row?.is_playing,
     track_name: row?.track_name || null,
