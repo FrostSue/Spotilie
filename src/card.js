@@ -1,8 +1,8 @@
 const { createCanvas, loadImage } = require('@napi-rs/canvas');
 
-const CARD_W = 700;
-const CARD_H = 220;
-const ART_W = 220;
+const CARD_W = 600;
+const CARD_H = 250;
+const ART_W = 250;
 
 async function generateNowPlayingCard({
   trackName, artistName, albumName, albumArt,
@@ -70,25 +70,25 @@ async function generateNowPlayingCard({
   ctx.fillStyle = '#FFFFFF';
   ctx.font = '700 22px sans-serif';
   const maxNameW = profilePhotoBuffer ? CARD_W - TX - 70 : CARD_W - TX - 16;
-  ctx.fillText(truncate(ctx, userName || 'Unknown', maxNameW), TX, 42);
+  ctx.fillText(truncate(ctx, userName || 'Unknown', maxNameW), TX, 50);
 
   ctx.fillStyle = '#AAAAAA';
   ctx.font = '400 14px sans-serif';
-  ctx.fillText('is listening to', TX, 64);
+  ctx.fillText('is listening to', TX, 72);
 
   ctx.fillStyle = '#FFFFFF';
   ctx.font = '700 24px sans-serif';
-  ctx.fillText(truncate(ctx, trackName, CARD_W - TX - 16), TX, 108);
+  ctx.fillText(truncate(ctx, trackName, CARD_W - TX - 16), TX, 120);
 
   ctx.fillStyle = '#B3B3B3';
   ctx.font = '500 16px sans-serif';
-  ctx.fillText(truncate(ctx, artistName, CARD_W - TX - 16), TX, 132);
+  ctx.fillText(truncate(ctx, artistName, CARD_W - TX - 16), TX, 148);
 
   ctx.fillStyle = '#737373';
   ctx.font = '400 14px sans-serif';
-  ctx.fillText(truncate(ctx, albumName, CARD_W - TX - 16), TX, 154);
+  ctx.fillText(truncate(ctx, albumName, CARD_W - TX - 16), TX, 172);
 
-  const barX = TX, barY = 180, barW = CARD_W - TX - 18, barH = 4;
+  const barX = TX, barY = 205, barW = CARD_W - TX - 18, barH = 4;
   ctx.fillStyle = '#333';
   ctx.beginPath();
   ctx.roundRect(barX, barY, barW, barH, 2);
@@ -109,9 +109,9 @@ async function generateNowPlayingCard({
   if (progressMs && durationMs) {
     ctx.fillStyle = '#737373';
     ctx.font = '400 11px sans-serif';
-    ctx.fillText(fmtTime(progressMs), barX, barY + 18);
+    ctx.fillText(fmtTime(progressMs), barX, barY + 16);
     ctx.textAlign = 'right';
-    ctx.fillText(fmtTime(durationMs), barX + barW, barY + 18);
+    ctx.fillText(fmtTime(durationMs), barX + barW, barY + 16);
     ctx.textAlign = 'left';
   }
 
