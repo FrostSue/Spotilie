@@ -12,11 +12,6 @@ async function generateNowPlayingCard({
   const canvas = createCanvas(CARD_W, CARD_H);
   const ctx = canvas.getContext('2d');
 
-  ctx.save();
-  ctx.beginPath();
-  ctx.roundRect(0, 0, CARD_W, CARD_H, 18);
-  ctx.clip();
-
   ctx.fillStyle = '#121212';
   ctx.fillRect(0, 0, CARD_W, CARD_H);
 
@@ -120,8 +115,6 @@ async function generateNowPlayingCard({
   ctx.textAlign = 'right';
   ctx.fillText('Spotilie', CARD_W - 10, CARD_H - 6);
   ctx.textAlign = 'left';
-
-  ctx.restore();
 
   return canvas.toBuffer('image/png');
 }
