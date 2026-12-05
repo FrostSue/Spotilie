@@ -30,6 +30,19 @@ router.get('/callback', async (req, res) => {
   }
 });
 
+router.get('/status', (req, res) => {
+  const userId = req.query.user_id;
+  if (!userId) return res.status(400).json({ error: 'Missing user_id' });
+  try {
+    const { getDb } = require('../database');
+    const db = getDb();
+    const row = db.prepare('SELECT user_id FROM tokens WHERE user_id = ?').get(String(userId));
+    res.json({ connected: !!row });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 router.delete('/token', (req, res) => {
   const userId = req.query.user_id;
   if (!userId) return res.status(400).json({ error: 'Missing user_id' });
