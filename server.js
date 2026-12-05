@@ -36,7 +36,13 @@ async function startBot(webhookDomain) {
       const secret = process.env.TELEGRAM_BOT_TOKEN.replace(':', '_');
       const webhookPath = `/webhook/${secret}`;
       await bot.api.setWebhook(`${webhookDomain}${webhookPath}`);
-      app.use(webhookPath, webhookCallback(bot, 'express'));
+      const handler = webhookCallback(bot, 'express');
+      app.post(webhookPath, async (req, res, next) => {
+        try { await handler(req, res); } catch (err) {
+          console.error('[bot] Webhook handler error:', err.message);
+          if (!res.headersSent) res.sendStatus(200);
+        }
+      });
       console.log(`[bot] Webhook set at ${webhookDomain}${webhookPath}`);
     } else {
       bot.start({ onStart: () => console.log('[bot] Polling started') });
