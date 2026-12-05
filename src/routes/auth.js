@@ -4,16 +4,27 @@ const { getAuthUrl, exchangeCode } = require('../spotify');
 const router = express.Router();
 
 router.get('/login', (req, res) => {
-  res.redirect(getAuthUrl());
+  const userId = req.query.user_id;
+  if (!userId) return res.status(400).send('Missing user_id. Use the link from the Telegram bot.');
+  res.redirect(getAuthUrl(userId));
 });
 
 router.get('/callback', async (req, res) => {
-  const { code, error } = req.query;
+  const { code, state: userId, error } = req.query;
   if (error) return res.status(400).send(`Auth error: ${error}`);
-  if (!code) return res.status(400).send('No code received');
+  if (!code || !userId) return res.status(400).send('Invalid callback — missing code or state.');
   try {
-    await exchangeCode(code);
-    res.send('<h2>Authenticated! Spotilie is now tracking your plays.</h2><p>You can close this tab.</p>');
+    await exchangeCode(code, userId);
+    res.send(`
+      <!doctype html><html><head><meta charset="utf-8">
+      <style>body{font-family:-apple-system,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#121212;color:#fff}
+      .box{text-align:center}.icon{font-size:48px;margin-bottom:16px}.title{font-size:22px;font-weight:700;color:#1DB954}.sub{color:#b3b3b3;margin-top:8px}</style>
+      </head><body><div class="box">
+        <div class="icon">✅</div>
+        <div class="title">Spotify connected!</div>
+        <div class="sub">You can close this tab and go back to Telegram.</div>
+      </div></body></html>
+    `);
   } catch (err) {
     res.status(500).send(`Token exchange failed: ${err.message}`);
   }
