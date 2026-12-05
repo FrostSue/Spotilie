@@ -63,9 +63,9 @@ async function handleNow(ctx) {
 }
 
 function sendAuthPrompt(ctx, userId) {
-  const BASE = process.env.SPOTILIE_API_URL || `http://localhost:${process.env.PORT || 3000}`;
+  const PUBLIC_URL = process.env.WEBHOOK_DOMAIN || process.env.SPOTILIE_API_URL || `http://localhost:${process.env.PORT || 3000}`;
   const keyboard = new InlineKeyboard()
-    .url('🔗  Connect Spotify', `${BASE}/auth/login?user_id=${userId}`);
+    .url('🔗  Connect Spotify', `${PUBLIC_URL}/auth/login?user_id=${userId}`);
   return ctx.reply(
     `🎵 <b>Spotify not connected</b>\n\nConnect your account to start tracking your music.`,
     { parse_mode: 'HTML', reply_markup: keyboard }
