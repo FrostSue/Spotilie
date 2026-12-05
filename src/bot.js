@@ -7,11 +7,12 @@ const { generateNowPlayingCard } = require('./card');
 
 function createBot() {
   const bot = new Bot(process.env.TELEGRAM_BOT_TOKEN);
-  const BASE = process.env.SPOTILIE_API_URL || `http://localhost:${process.env.PORT || 3000}`;
+  const INTERNAL = `http://localhost:${process.env.PORT || 3000}`;
+  const PUBLIC_URL = process.env.WEBHOOK_DOMAIN || process.env.SPOTILIE_API_URL || INTERNAL;
 
   async function isConnected(userId) {
     try {
-      const res = await axios.get(`${BASE}/auth/status`, { params: { user_id: userId } });
+      const res = await axios.get(`${INTERNAL}/auth/status`, { params: { user_id: userId } });
       return res.data.connected === true;
     } catch {
       return false;
@@ -19,7 +20,7 @@ function createBot() {
   }
 
   function connectKeyboard(userId) {
-    return new InlineKeyboard().url('🔗  Connect Spotify', `${BASE}/auth/login?user_id=${userId}`);
+    return new InlineKeyboard().url('🔗  Connect Spotify', `${PUBLIC_URL}/auth/login?user_id=${userId}`);
   }
 
   bot.command('start', async (ctx) => {
