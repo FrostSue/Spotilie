@@ -1,5 +1,21 @@
 const express = require('express');
+const https = require('https');
 const { getAuthUrl, exchangeCode } = require('../spotify');
+
+function notifyTelegram(userId, text) {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  if (!token) return;
+  const body = JSON.stringify({ chat_id: userId, text, parse_mode: 'HTML' });
+  const req = https.request({
+    hostname: 'api.telegram.org',
+    path: `/bot${token}/sendMessage`,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) },
+  });
+  req.on('error', () => {});
+  req.write(body);
+  req.end();
+}
 
 const router = express.Router();
 
@@ -15,6 +31,9 @@ router.get('/callback', async (req, res) => {
   if (!code || !userId) return res.status(400).send('Invalid callback — missing code or state.');
   try {
     await exchangeCode(code, userId);
+    notifyTelegram(userId,
+      `✅ <b>Spotify connected!</b>\n\nYou're all set. Try these commands:\n/now — now-playing card\n/recent — last 5 tracks\n/stats — weekly listening stats`
+    );
     res.send(`
       <!doctype html><html><head><meta charset="utf-8">
       <style>body{font-family:-apple-system,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#121212;color:#fff}
