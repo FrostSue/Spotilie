@@ -92,7 +92,7 @@ function createBot() {
   bot.command('disconnect', async (ctx) => {
     const userId = String(ctx.from.id);
     try {
-      await axios.delete(`${BASE}/auth/token`, { params: { user_id: userId } });
+      await axios.delete(`${INTERNAL}/auth/token`, { params: { user_id: userId } });
       ctx.reply(`✅ Your Spotify account has been disconnected.\n\nUse /connect to link it again.`);
     } catch {
       ctx.reply(`⚠️ Could not disconnect. Try again later.`);
@@ -106,7 +106,7 @@ function createBot() {
   bot.inlineQuery(/.*/, async (ctx) => {
     const userId = String(ctx.from.id);
     try {
-      const { data } = await axios.get(`${BASE}/api/now-playing`, { params: { user_id: userId } });
+      const { data } = await axios.get(`${INTERNAL}/api/now-playing`, { params: { user_id: userId } });
       let track, spotifyUrl;
 
       if (data.is_playing && data.track) {
@@ -144,7 +144,8 @@ function createBot() {
         photo_file_id: fileId,
         reply_markup: { inline_keyboard: [[{ text: '▶ Play on Spotify', url: spotifyUrl }]] },
       }], { cache_time: 0 });
-    } catch {
+    } catch (err) {
+      console.error('[bot] Inline error:', err.message);
       await ctx.answerInlineQuery([]);
     }
   });
