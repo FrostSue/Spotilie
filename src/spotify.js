@@ -1,5 +1,5 @@
 const axios = require('axios');
-const { getDb } = require('./database');
+const { all, get, run } = require('./database');
 
 const CLIENT_ID = process.env.SPOTIFY_CLIENT_ID;
 const CLIENT_SECRET = process.env.SPOTIFY_CLIENT_SECRET;
@@ -22,6 +22,19 @@ function getAuthUrl(userId) {
   return `https://accounts.spotify.com/authorize?${params}`;
 }
 
+async function saveTokens(userId, accessToken, refreshToken, expiresIn) {
+  const expiresAt = Date.now() + (expiresIn - 60) * 1000;
+  await run(
+    `INSERT INTO tokens (user_id, access_token, refresh_token, expires_at)
+     VALUES (?, ?, ?, ?)
+     ON CONFLICT(user_id) DO UPDATE SET
+       access_token=excluded.access_token,
+       refresh_token=COALESCE(excluded.refresh_token, refresh_token),
+       expires_at=excluded.expires_at`,
+    [String(userId), accessToken, refreshToken, expiresAt]
+  );
+}
+
 async function exchangeCode(code, userId) {
   const params = new URLSearchParams({
     grant_type: 'authorization_code',
@@ -32,13 +45,12 @@ async function exchangeCode(code, userId) {
   const { data } = await axios.post('https://accounts.spotify.com/api/token', params, {
     headers: { Authorization: `Basic ${auth}`, 'Content-Type': 'application/x-www-form-urlencoded' },
   });
-  saveTokens(userId, data.access_token, data.refresh_token, data.expires_in);
+  await saveTokens(userId, data.access_token, data.refresh_token, data.expires_in);
   return data;
 }
 
 async function refreshAccessToken(userId) {
-  const db = getDb();
-  const row = db.prepare('SELECT refresh_token FROM tokens WHERE user_id = ?').get(userId);
+  const row = await get('SELECT refresh_token FROM tokens WHERE user_id = ?', [String(userId)]);
   if (!row?.refresh_token) throw new Error('Not authenticated');
 
   const params = new URLSearchParams({
@@ -49,40 +61,25 @@ async function refreshAccessToken(userId) {
   const { data } = await axios.post('https://accounts.spotify.com/api/token', params, {
     headers: { Authorization: `Basic ${auth}`, 'Content-Type': 'application/x-www-form-urlencoded' },
   });
-  saveTokens(userId, data.access_token, data.refresh_token || row.refresh_token, data.expires_in);
+  await saveTokens(userId, data.access_token, data.refresh_token || row.refresh_token, data.expires_in);
   return data.access_token;
 }
 
-function saveTokens(userId, accessToken, refreshToken, expiresIn) {
-  const db = getDb();
-  const expiresAt = Date.now() + (expiresIn - 60) * 1000;
-  db.prepare(`
-    INSERT INTO tokens (user_id, access_token, refresh_token, expires_at)
-    VALUES (?, ?, ?, ?)
-    ON CONFLICT(user_id) DO UPDATE SET
-      access_token=excluded.access_token,
-      refresh_token=COALESCE(excluded.refresh_token, refresh_token),
-      expires_at=excluded.expires_at
-  `).run(String(userId), accessToken, refreshToken, expiresAt);
-}
-
 async function getValidToken(userId) {
-  const db = getDb();
-  const row = db.prepare('SELECT access_token, expires_at FROM tokens WHERE user_id = ?').get(String(userId));
+  const row = await get('SELECT access_token, expires_at FROM tokens WHERE user_id = ?', [String(userId)]);
   if (!row) throw new Error('Not authenticated');
-  if (Date.now() >= row.expires_at) return refreshAccessToken(userId);
+  if (Date.now() >= Number(row.expires_at)) return refreshAccessToken(userId);
   return row.access_token;
 }
 
-function isAuthenticated(userId) {
-  const db = getDb();
-  const row = db.prepare('SELECT user_id FROM tokens WHERE user_id = ?').get(String(userId));
+async function isAuthenticated(userId) {
+  const row = await get('SELECT user_id FROM tokens WHERE user_id = ?', [String(userId)]);
   return !!row;
 }
 
-function getAllUserIds() {
-  const db = getDb();
-  return db.prepare('SELECT user_id FROM tokens').all().map((r) => r.user_id);
+async function getAllUserIds() {
+  const rows = await all('SELECT user_id FROM tokens');
+  return rows.map((r) => r.user_id);
 }
 
 async function getCurrentlyPlaying(userId) {
