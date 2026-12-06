@@ -1,10 +1,11 @@
 const axios = require('axios');
-const { Bot, InlineKeyboard } = require('grammy');
+const { Bot, InlineKeyboard, InputFile } = require('grammy');
 const { handleNow, fetchProfilePhoto } = require('./commands/now');
 const { handleRecent } = require('./commands/recent');
 const { handleStats } = require('./commands/stats');
 const { generateNowPlayingCard } = require('./card');
-const { saveCard } = require('./cardStore');
+
+const fileIdCache = new Map();
 
 function createBot() {
   const bot = new Bot(process.env.TELEGRAM_BOT_TOKEN);
@@ -135,14 +136,21 @@ function createBot() {
         profilePhotoBuffer,
       });
 
-      const cardId = saveCard(imgBuffer);
-      const cardUrl = `${PUBLIC_URL}/card/${cardId}`;
+      const cacheKey = `${track.track_name}|${track.artist_name}`;
+      let fileId = fileIdCache.get(cacheKey);
+
+      if (!fileId) {
+        const sent = await ctx.api.sendPhoto(ctx.from.id, new InputFile(imgBuffer, 'card.png'));
+        fileId = sent.photo[sent.photo.length - 1].file_id;
+        ctx.api.deleteMessage(ctx.from.id, sent.message_id).catch(() => {});
+        fileIdCache.set(cacheKey, fileId);
+        setTimeout(() => fileIdCache.delete(cacheKey), 600000); // 10 min TTL
+      }
 
       await ctx.answerInlineQuery([{
         type: 'photo',
         id: '1',
-        photo_url: cardUrl,
-        thumbnail_url: cardUrl,
+        photo_file_id: fileId,
         reply_markup: { inline_keyboard: [[{ text: '▶ Play on Spotify', url: spotifyUrl }]] },
       }], { cache_time: 0 });
     } catch (err) {
