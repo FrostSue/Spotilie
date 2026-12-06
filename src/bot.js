@@ -144,7 +144,7 @@ function createBot() {
         fileId = sent.photo[sent.photo.length - 1].file_id;
         ctx.api.deleteMessage(ctx.from.id, sent.message_id).catch(() => {});
         fileIdCache.set(cacheKey, fileId);
-        setTimeout(() => fileIdCache.delete(cacheKey), 600000); // 10 min TTL
+        setTimeout(() => fileIdCache.delete(cacheKey), 30000); // 30 sec TTL
       }
 
       await ctx.answerInlineQuery([{
