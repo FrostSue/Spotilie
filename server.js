@@ -11,6 +11,7 @@ const embedRouter = require('./src/routes/embed');
 
 const { initDatabase } = require('./src/database');
 const { startTracker } = require('./src/tracker');
+const { getCard } = require('./src/cardStore');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -24,6 +25,13 @@ app.use('/api/now-playing', nowPlayingRouter);
 app.use('/api/recently-played', historyRouter);
 app.use('/api/stats', statsRouter);
 app.use('/embed', embedRouter);
+
+app.get('/card/:id', (req, res) => {
+  const buf = getCard(req.params.id);
+  if (!buf) return res.sendStatus(404);
+  res.set('Content-Type', 'image/png');
+  res.send(buf);
+});
 
 async function startBot(webhookDomain) {
   if (!process.env.TELEGRAM_BOT_TOKEN) return;
