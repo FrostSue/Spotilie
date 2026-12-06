@@ -1,9 +1,10 @@
 const axios = require('axios');
-const { Bot, InlineKeyboard, InputFile } = require('grammy');
+const { Bot, InlineKeyboard } = require('grammy');
 const { handleNow, fetchProfilePhoto } = require('./commands/now');
 const { handleRecent } = require('./commands/recent');
 const { handleStats } = require('./commands/stats');
 const { generateNowPlayingCard } = require('./card');
+const { saveCard } = require('./cardStore');
 
 function createBot() {
   const bot = new Bot(process.env.TELEGRAM_BOT_TOKEN);
@@ -134,14 +135,14 @@ function createBot() {
         profilePhotoBuffer,
       });
 
-      const sent = await ctx.api.sendPhoto(ctx.from.id, new InputFile(imgBuffer, 'card.png'));
-      const fileId = sent.photo[sent.photo.length - 1].file_id;
-      await ctx.api.deleteMessage(ctx.from.id, sent.message_id).catch(() => {});
+      const cardId = saveCard(imgBuffer);
+      const cardUrl = `${PUBLIC_URL}/card/${cardId}`;
 
       await ctx.answerInlineQuery([{
         type: 'photo',
         id: '1',
-        photo_file_id: fileId,
+        photo_url: cardUrl,
+        thumbnail_url: cardUrl,
         reply_markup: { inline_keyboard: [[{ text: '▶ Play on Spotify', url: spotifyUrl }]] },
       }], { cache_time: 0 });
     } catch (err) {
